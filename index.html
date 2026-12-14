@@ -18,7 +18,6 @@
 <body>
 <canvas id="c"></canvas>
 <div id="yt"><div id="player"></div></div>
-<button id="music" title="Bật/tắt nhạc">&#127925;</button>
 <div id="start">&#127876; Ch&#7841;m &#273;&#7875; b&#7853;t nh&#7841;c &#127925;</div>
 <script>
 // Nhạc nền: nhúng video YouTube (trình duyệt chỉ cho phát tiếng sau khi người xem chạm vào trang)
@@ -33,11 +32,6 @@ function onYouTubeIframeAPIReady() {
 document.getElementById('start').addEventListener('click', e => {
   e.currentTarget.remove(); wantPlay = true;
   if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
-  document.getElementById('music').style.display = 'block';
-});
-document.getElementById('music').addEventListener('click', e => {
-  if (!ytPlayer || !ytPlayer.isMuted) return;
-  if (ytPlayer.isMuted()) { ytPlayer.unMute(); e.currentTarget.style.opacity = 1; } else { ytPlayer.mute(); e.currentTarget.style.opacity = 0.4; }
 });
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
