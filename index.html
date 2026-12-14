@@ -18,21 +18,26 @@
 <body>
 <canvas id="c"></canvas>
 <div id="yt"><div id="player"></div></div>
-<div id="start">&#127876; Ch&#7841;m &#273;&#7875; b&#7853;t nh&#7841;c &#127925;</div>
 <script>
-// Nhạc nền: nhúng video YouTube (trình duyệt chỉ cho phát tiếng sau khi người xem chạm vào trang)
-let ytPlayer, wantPlay = false;
+// Nhạc nền: 3 giây sau khi tải trang tự phát nhạc.
+// Nếu trình duyệt chặn tự phát tiếng, nhạc sẽ bật ngay lần đầu người xem chạm/bấm/cuộn bất kỳ đâu.
+let ytPlayer, ready = false, timeUp = false;
+function tryPlay() {
+  if (!ready || !timeUp) return;
+  ytPlayer.unMute(); ytPlayer.setVolume(100); ytPlayer.playVideo();
+}
 function onYouTubeIframeAPIReady() {
   ytPlayer = new YT.Player('player', {
     width: 200, height: 113, videoId: '3CWJNqyub3o',
-    playerVars: { loop: 1, playlist: '3CWJNqyub3o', controls: 1, playsinline: 1 },
-    events: { onReady: () => { if (wantPlay) ytPlayer.playVideo(); } }
+    playerVars: { loop: 1, playlist: '3CWJNqyub3o', controls: 0, playsinline: 1, autoplay: 0 },
+    events: { onReady: () => { ready = true; tryPlay(); } }
   });
 }
-document.getElementById('start').addEventListener('click', e => {
-  e.currentTarget.remove(); wantPlay = true;
-  if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
-});
+setTimeout(() => { timeUp = true; tryPlay(); }, 3000);
+function onFirstGesture() {
+  if (ytPlayer && ready && ytPlayer.getPlayerState() !== 1) { timeUp = true; tryPlay(); }
+}
+['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, onFirstGesture, { passive: true }));
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
