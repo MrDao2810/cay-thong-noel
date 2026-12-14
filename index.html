@@ -7,10 +7,33 @@
 <style>
   html, body { margin: 0; height: 100%; background: #01040b; overflow: hidden; }
   canvas { display: block; }
+  #yt { position: fixed; right: 10px; bottom: 10px; width: 200px; height: 113px; opacity: 0.55; border-radius: 8px; overflow: hidden; z-index: 5; }
+  #yt:hover { opacity: 1; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: rgba(1,4,11,0.55); color: #ffe9a8; font: 600 clamp(20px, 4vw, 34px) Georgia, serif; cursor: pointer;
+    text-shadow: 0 0 12px #ffcc33; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="yt"><div id="player"></div></div>
+<div id="start">&#127876; Ch&#7841;m &#273;&#7875; b&#7853;t nh&#7841;c &#127925;</div>
+<script>
+// Nhạc nền: nhúng video YouTube (trình duyệt chỉ cho phát tiếng sau khi người xem chạm vào trang)
+let ytPlayer, wantPlay = false;
+function onYouTubeIframeAPIReady() {
+  ytPlayer = new YT.Player('player', {
+    width: 200, height: 113, videoId: '3CWJNqyub3o',
+    playerVars: { loop: 1, playlist: '3CWJNqyub3o', controls: 1, playsinline: 1 },
+    events: { onReady: () => { if (wantPlay) ytPlayer.playVideo(); } }
+  });
+}
+document.getElementById('start').addEventListener('click', e => {
+  e.currentTarget.remove(); wantPlay = true;
+  if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
+});
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let W, H;
@@ -157,7 +180,7 @@ function catState(c, T, cx, cy, K) {
 }
 function drawCat(s, alpha) {
   if (!cat.complete || !cat.naturalWidth || alpha <= 0) return;
-  const h = s.K * s.size * s.p, w = h * cat.naturalWidth / cat.naturalHeight;
+  const h = (s.K * s.size + 5) * s.p, w = h * cat.naturalWidth / cat.naturalHeight;
   ctx.save(); ctx.globalAlpha = Math.min(1, alpha) * (s.z > 0 ? 0.85 : 1);
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(s.x, s.groundY, w * 0.35, h * 0.06, 0, 0, 7); ctx.fill();
   ctx.translate(s.x, s.y); ctx.rotate(s.tilt); ctx.scale(s.dir * (1 + s.squash * 0.08), 1 - s.squash * 0.1);
