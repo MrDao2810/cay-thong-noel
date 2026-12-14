@@ -18,7 +18,7 @@
 // Nhạc nền: file nhac.mp3 (Jingle Bells, giai điệu dân gian, phối kiểu hộp nhạc), phát bằng thẻ <audio>,
 // không dùng YouTube nên iPhone không mở video toàn màn hình.
 const music = new Audio('nhac.mp3'); music.loop = true; music.preload = 'auto';
-// 3 giây sau khi tải trang thì phát. Nếu trình duyệt chặn tự phát tiếng thì phát ở lần chạm đầu tiên.
+// Phát ngay khi tải trang. Nếu trình duyệt chặn tự phát tiếng thì phát ở lần chạm đầu tiên.
 // Đã phát được thì gỡ bỏ, không thử lại khi người xem chạm tiếp.
 let started = false;
 const GESTURES = ['pointerdown', 'touchend', 'keydown'];
@@ -27,7 +27,7 @@ function startMusic() {
   music.play().then(() => { started = true; GESTURES.forEach(ev => removeEventListener(ev, startMusic)); }).catch(() => {});
 }
 GESTURES.forEach(ev => addEventListener(ev, startMusic, { passive: true }));
-setTimeout(startMusic, 3000);
+startMusic(); music.addEventListener('canplay', startMusic);
 </script>
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
