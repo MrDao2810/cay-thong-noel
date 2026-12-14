@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merry Christmas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #01040b; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const cat = new Image(); cat.src = 'meo.png';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
+
+// Ảnh hạt phát sáng dựng sẵn theo màu (vẽ nhanh, mềm như ánh đèn)
+const spriteCache = {};
+function glow(color) {
+  if (spriteCache[color]) return spriteCache[color];
+  const s = document.createElement('canvas'); s.width = s.height = 64;
+  const g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, color); gr.addColorStop(0.45, color + '55'); gr.addColorStop(1, color + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return spriteCache[color] = s;
+}
+
+const pts = [];
+// ---- Thân cây: khối hạt xanh xếp thành 7 tầng lá ----
+const TIERS = 7, GREENS = ['#1aa34a', '#22c55e', '#15803d', '#4ade80', '#0e9f4e', '#34d399'];
+for (let k = 0; k < TIERS; k++) {
+  const top = -0.43 + k * 0.11, bot = top + 0.2, rMax = 0.07 + k * 0.045;
+  for (let i = 0; i < 1300; i++) {
+    const t = Math.pow(Math.random(), 0.7);            // dày ở mép dưới tầng
+    const y = top + t * (bot - top), a = rnd(0, Math.PI * 2);
+    const r = rMax * t * Math.sqrt(rnd(0.15, 1));
+    pts.push({ x: Math.cos(a) * r, y: y + t * t * 0.015, z: Math.sin(a) * r, c: pick(GREENS),
+               s: rnd(0.5, 1.4), tw: rnd(0, 6), kind: 'leaf', delay: 0.3 + (1 - k / TIERS) * 0.4 + t });
+  }
+}
+// ---- Thân gỗ ----
+for (let i = 0; i < 400; i++) {
+  const a = rnd(0, 7), r = rnd(0, 0.04);
+  pts.push({ x: Math.cos(a) * r, y: rnd(0.36, 0.5), z: Math.sin(a) * r, c: '#b45309', s: rnd(0.6, 1.1), tw: 0, kind: 'leaf', delay: 0.2 });
+}
+// ---- Dây đèn xoắn quanh cây ----
+const LIGHTS = ['#ff3b3b', '#ffd23f', '#ffffff', '#ff8c1a', '#4dc3ff', '#ff5fd2'];
+for (let i = 0; i < 320; i++) {
+  const t = 0.04 + (i / 320) * 0.94, a = t * 6 * Math.PI * 2, y = -0.43 + t * 0.9;
+  const r = (0.07 + t * TIERS * 0.045 * 0.95) * 0.9;
+  pts.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, c: pick(LIGHTS), s: 2.2, tw: rnd(0, 6), kind: 'light', delay: 2.5 + t * 1.5 });
+}
+// ---- Quả châu phát sáng trên các tầng ----
+const BALLS = ['#ff2d2d', '#ffd23f', '#3b82f6', '#e5e7eb', '#ff5fd2', '#a855f7'];
+for (let k = 1; k < TIERS; k++) {
+  const bot = -0.43 + k * 0.11 + 0.2, rMax = 0.07 + k * 0.045, n = 5 + k * 2;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + k;
+    pts.push({ x: Math.cos(a) * rMax * 0.92, y: bot - 0.01, z: Math.sin(a) * rMax * 0.92, c: pick(BALLS), s: 4.2, tw: rnd(0, 6), kind: 'ball', delay: 3 + k * 0.15 });
+  }
+}
+// ---- Vòng hạt xanh mờ bao ngoài (như bản gốc) ----
+for (let i = 0; i < 1600; i++) {
+  const t = i / 1600, a = t * 9 * Math.PI * 2, r = 0.05 + t * 0.4 + rnd(0, 0.03);
+  pts.push({ x: Math.cos(a) * r, y: -0.43 + t * 0.9, z: Math.sin(a) * r, c: pick(GREENS), s: rnd(0.4, 1), tw: rnd(0, 6), kind: 'aura', delay: t * 3 });
+}
+// ---- Tuyết phủ dưới gốc ----
+for (let i = 0; i < 900; i++) {
+  const a = rnd(0, 7), r = Math.sqrt(Math.random()) * 0.62;
+  pts.push({ x: Math.cos(a) * r, y: 0.5, z: Math.sin(a) * r, c: '#cfe6ff', s: rnd(0.4, 1.2), tw: rnd(0, 6), kind: 'snow', delay: 0 });
+}
+
+// ---- Hộp quà dưới gốc (viền hạt sáng) ----
+const GIFTS = [
+  { x: -0.3, z: 0.12, w: 0.12, h: 0.1, c: '#ff3b3b', r: '#ffd23f' },
+  { x: -0.17, z: -0.2, w: 0.09, h: 0.07, c: '#3b82f6', r: '#ffffff' },
+  { x: 0.18, z: 0.15, w: 0.11, h: 0.11, c: '#22c55e', r: '#ff3b3b' },
+  { x: 0.28, z: -0.12, w: 0.09, h: 0.08, c: '#ffd23f', r: '#ff3b3b' },
+];
+for (const g of GIFTS) {
+  for (let i = 0; i < 420; i++) {
+    const fx = rnd(-0.5, 0.5), fy = rnd(0, 1), fz = rnd(-0.5, 0.5);
+    const ribbon = Math.abs(fx) < 0.07 || Math.abs(fz) < 0.07 || fy > 0.97;
+    pts.push({ x: g.x + fx * g.w, y: 0.5 - fy * g.h, z: g.z + fz * g.w, c: ribbon ? g.r : g.c, s: rnd(0.8, 1.5), tw: rnd(0, 6), kind: 'gift', delay: 3.5 });
+  }
+}
+
+const starSparks = Array.from({ length: 14 }, () => ({ a: rnd(0, 7), d: rnd(1.2, 2.6), ph: rnd(0, 6), sp: rnd(2, 5), s: rnd(0.12, 0.3) }));
+function sparkle(x, y, r, a) {   // đốm lấp lánh 4 cánh
+  ctx.globalAlpha = a;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
+}
+function star(x, y, R, alpha, T) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalCompositeOperation = 'lighter';
+  // quầng sáng lớn
+  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 3.2);
+  halo.addColorStop(0, 'rgba(255,240,170,0.55)'); halo.addColorStop(0.35, 'rgba(255,200,60,0.18)'); halo.addColorStop(1, 'rgba(255,200,60,0)');
+  ctx.globalAlpha = alpha * (0.8 + 0.2 * Math.sin(T * 3));
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 3.2, 0, 7); ctx.fill();
+  // tia sáng xoay chậm
+  ctx.save(); ctx.rotate(T * 0.4);
+  for (let i = 0; i < 12; i++) {
+    const len = R * (i % 2 ? 2.2 : 3.4) * (0.8 + 0.2 * Math.sin(T * 5 + i)), w = R * 0.09;
+    const g = ctx.createLinearGradient(0, 0, len, 0);
+    g.addColorStop(0, 'rgba(255,245,200,0.9)'); g.addColorStop(1, 'rgba(255,220,100,0)');
+    ctx.globalAlpha = alpha * 0.7; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, -w); ctx.lineTo(len, 0); ctx.lineTo(0, w); ctx.fill();
+    ctx.rotate(Math.PI / 6);
+  }
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  // thân sao vàng óng
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = R * 1.2;
+  const body = ctx.createRadialGradient(-R * 0.2, -R * 0.3, R * 0.05, 0, 0, R);
+  body.addColorStop(0, '#ffffff'); body.addColorStop(0.35, '#fff1a8'); body.addColorStop(0.8, '#ffc928'); body.addColorStop(1, '#e89b00');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const rr = i % 2 ? R * 0.42 : R, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // các đốm lấp lánh quanh sao
+  ctx.fillStyle = '#fffbe6';
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of starSparks) {
+    const tw = Math.max(0, Math.sin(T * s.sp + s.ph));
+    const a = s.a + T * 0.3;
+    sparkle(Math.cos(a) * R * s.d, Math.sin(a) * R * s.d, R * s.s * (0.4 + tw), alpha * tw);
+  }
+  // chớp sáng giữa tâm
+  const flash = Math.pow(Math.max(0, Math.sin(T * 2.2)), 6);
+  sparkle(0, 0, R * (0.25 + 1.1 * flash), alpha * (0.25 + 0.6 * flash));
+  ctx.restore();
+}
+
+// ---- 5 chú mèo nhún nhảy quanh gốc ----
+const CATS = Array.from({ length: 5 }, (_, i) => ({
+  a0: (i / 5) * Math.PI * 2, speed: 0.6, hopF: rnd(5, 7), hopP: rnd(0, 6), hopH: rnd(0.035, 0.06), size: rnd(0.1, 0.12)
+}));
+function catState(c, T, cx, cy, K) {
+  const ca = c.a0 + T * c.speed, R = 0.48;
+  const wx = Math.cos(ca) * R, wz = Math.sin(ca) * R * 0.5;
+  const p = 1.6 / (1.6 + wz), hop = Math.abs(Math.sin(T * c.hopF + c.hopP));
+  const groundY = cy + 0.53 * K * p;
+  return { x: cx + wx * K * p, groundY, y: groundY - hop * K * c.hopH * p, p, z: wz, size: c.size, K,
+           dir: -Math.sin(ca) < 0 ? -1 : 1, squash: 1 - hop, tilt: Math.sin(T * c.hopF + c.hopP) * 0.08 };
+}
+function drawCat(s, alpha) {
+  if (!cat.complete || !cat.naturalWidth || alpha <= 0) return;
+  const h = s.K * s.size * s.p, w = h * cat.naturalWidth / cat.naturalHeight;
+  ctx.save(); ctx.globalAlpha = Math.min(1, alpha) * (s.z > 0 ? 0.85 : 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(s.x, s.groundY, w * 0.35, h * 0.06, 0, 0, 7); ctx.fill();
+  ctx.translate(s.x, s.y); ctx.rotate(s.tilt); ctx.scale(s.dir * (1 + s.squash * 0.08), 1 - s.squash * 0.1);
+  ctx.drawImage(cat, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+const snow = Array.from({ length: 200 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(0.0006, 0.002), r: rnd(0.5, 2.5), d: rnd(0, 6) }));
+const start = performance.now();
+let rot = 0;
+
+function frame(now) {
+  const T = (now - start) / 1000;
+  rot += 0.005;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#01040b'; ctx.fillRect(0, 0, W, H);
+  const K = Math.min(W * 0.9, H * 0.78), cx = W / 2, cy = H * 0.48 - K * 0.04, cr = Math.cos(rot), sr = Math.sin(rot);
+  const catAlpha = (T - 4) / 1.5;
+  const cats = CATS.map(c => catState(c, T, cx, cy, K));
+
+  const proj = [];
+  for (const p of pts) {
+    const grow = Math.min(1, Math.max(0, (T - p.delay) / 1.2));
+    if (grow <= 0) continue;
+    const x = p.x * cr - p.z * sr, z = p.x * sr + p.z * cr, ps = 1.6 / (1.6 + z);
+    proj.push({ p, z, grow, px: cx + x * K * ps, py: cy + (p.y - z * 0.06) * K * ps, ps });
+  }
+  proj.sort((a, b) => b.z - a.z);
+  const unit = K / 700;
+  const drawPt = q => {
+    const p = q.p;
+    let a, size;
+    if (p.kind === 'light') { a = Math.sin(T * 4 + p.tw) > 0 ? 1 : 0.3; size = p.s * 5; }
+    else if (p.kind === 'ball') { a = 0.85 + 0.15 * Math.sin(T * 2 + p.tw); size = p.s * 4; }
+    else if (p.kind === 'aura') { a = 0.35 + 0.25 * Math.sin(T * 2 + p.tw); size = p.s * 4; }
+    else { a = 0.55 + 0.35 * Math.sin(T * 1.5 + p.tw); size = p.s * 4; }
+    const depth = q.z > 0 ? 0.55 : 1;
+    ctx.globalAlpha = q.grow * a * depth;
+    const d = size * q.ps * unit * 2;
+    ctx.drawImage(glow(p.c), q.px - d / 2, q.py - d / 2, d, d);
+  };
+
+  // mèo sau cây -> hạt phía sau -> hạt phía trước -> mèo trước cây
+  for (const s of cats) if (s.z > 0) drawCat(s, catAlpha);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of proj) drawPt(q);
+  ctx.globalCompositeOperation = 'source-over';
+  if (T > 3) star(cx, cy - 0.48 * K, K * 0.045 * (1 + 0.06 * Math.sin(T * 4)), Math.min(1, (T - 3) / 1.5), T);
+  for (const s of cats.filter(s => s.z <= 0).sort((a, b) => b.z - a.z)) drawCat(s, catAlpha);
+
+  ctx.fillStyle = '#fff';
+  for (const f of snow) {
+    f.y += f.v; f.x += Math.sin(T + f.d) * 0.0004;
+    if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+    ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
